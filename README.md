@@ -171,15 +171,15 @@ Tests run in stub mode — no Matter hardware or SDK required.
 
 ## Release
 
-Every push to `main` runs the tests and publishes a GitHub release (`v0.1.<commits>.<timestamp>`) carrying `localitas-matter.tar.gz`: the committed tree under `localitas-matter/`, built by `make build-release`. The `localitas-matter` formula in [localitas-homebrew-tap](https://github.com/localitas/localitas-homebrew-tap) installs that tree into `libexec`; the tap is being retired, since Localitas releases now carry the sidecar (see Development).
+This repo has no release of its own. Every push to `main` runs the tests. Core's `make release-package` takes this repo at the commit its `MATTER_COMMIT` names and puts it in the Localitas release, so a release is one consistent set. The Homebrew formula is retired.
 
-After a release, point the formula at it and commit the tap:
+On a user's Mac the sidecar comes with Localitas:
 
 ```bash
-make release-update-formula            # latest release; TAG=vX.Y.Z for another
+curl -fsSL https://github.com/localitas/localitas-support/releases/latest/download/install.sh | sh -s -- --with-matter
 ```
 
-It downloads the published asset and writes its version and sha256 into `../localitas-homebrew-tap/Formula/localitas-matter.rb` (`HOMEBREW_FORMULA=` for another path).
+`--with-matter` also installs Homebase, the only caller of the sidecar. The sidecar runs as its own LaunchAgent (`com.localitas.matter`), on `127.0.0.1:9222` with its storage in `~/.localitas/homebase/matter`.
 
 ## Platform notes
 
