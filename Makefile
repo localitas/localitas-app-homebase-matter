@@ -1,6 +1,5 @@
-VENV := venv
+VENV := .venv
 PYTHON := $(VENV)/bin/python
-PIP := $(VENV)/bin/pip
 PORT ?= 9222
 STORAGE ?= $(HOME)/.localitas/homebase/matter
 
@@ -10,12 +9,12 @@ TARBALL := localitas-matter.tar.gz
 HOMEBREW_FORMULA ?= ../localitas-homebrew-tap/Formula/localitas-matter.rb
 ASSET ?= dist/$(TARBALL)
 
-.PHONY: help venv install dev stop test lint clean build-release release release-update-formula update-formula
+.PHONY: help install dev stop test lint clean build-release release release-update-formula update-formula
 
 help:
 	@echo "homebase-matter — Matter sidecar for Localitas Homebase"
 	@echo ""
-	@echo "  make install                 install dependencies into venv"
+	@echo "  make install                 install the locked dependencies into $(VENV) (uv sync --frozen)"
 	@echo "  make dev                     run sidecar natively on port $(PORT)"
 	@echo "  make stop                    kill running sidecar"
 	@echo "  make test                    run tests"
@@ -24,12 +23,10 @@ help:
 	@echo "  make release VERSION=vX.Y.Z  build it and publish it as a GitHub release"
 	@echo "  make release-update-formula  point the tap's localitas-matter formula at the latest release (TAG=vX.Y.Z for another)"
 
-venv:
-	@python3 -m venv $(VENV)
-
-install: venv
-	@$(PIP) install -q --upgrade pip
-	@$(PIP) install -q -r requirements.txt
+# Exactly what uv.lock says, as a Localitas release installs it (there with
+# --no-dev); --frozen refuses to change the lock.
+install:
+	@uv sync --frozen --quiet
 	@echo "✅ dependencies installed"
 
 dev: install

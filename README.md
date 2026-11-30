@@ -81,6 +81,10 @@ POST /devices/1/command
 
 ## Development
 
+The sidecar is a [uv](https://docs.astral.sh/uv/) project. `pyproject.toml` pins every direct dependency exactly (`==`), test tools sit in the `dev` group, and `uv.lock` pins every package, direct and indirect, with the hash of each file, for macOS on arm64 and x86_64 (and Linux, for the Docker image). To change a dependency, edit its pin, run `uv lock`, and commit both files. `make install` runs `uv sync --frozen`, which installs exactly what the lock says.
+
+A Localitas release carries this directory at a named commit (core's `make release-package`) and installs it on the user's Mac with `uv sync --frozen --no-dev`.
+
 ### macOS (native, recommended for dev)
 
 Matter commissioning over BLE does not work on macOS. However, already-paired IP devices work fine, and **stub mode** (no real SDK needed) lets you develop the UI without any hardware.
@@ -88,7 +92,7 @@ Matter commissioning over BLE does not work on macOS. However, already-paired IP
 ```bash
 git clone https://github.com/localitas/localitas-app-homebase-matter.git ~/localitas-app-homebase-matter
 
-# Run natively (auto-creates venv, installs deps)
+# Run natively (uv sync --frozen installs the locked dependencies into .venv)
 cd ~/localitas-app-homebase-matter
 make dev
 ```
@@ -126,10 +130,11 @@ The container needs core's API token (`LOCALITAS_API_TOKEN`); `CORE_URL` is wher
 If `python-matter-server` is not installed, the sidecar runs in **stub mode**: all endpoints respond with plausible fake data. This lets you develop and test the Homebase UI without real Matter hardware or the full SDK build.
 
 ```bash
-# Install only the lightweight deps (no matter SDK)
-pip install fastapi uvicorn pydantic pyyaml
+# Only the lightweight deps (no matter SDK), at their locked versions
+uv venv /tmp/matter-stub --python 3.12.8
+uv pip install --python /tmp/matter-stub/bin/python fastapi==0.138.1 uvicorn==0.49.0 pydantic==2.13.4 pyyaml==6.0.3
 
-python main.py --listen 127.0.0.1:9222 --token "$LOCALITAS_API_TOKEN"
+/tmp/matter-stub/bin/python main.py --listen 127.0.0.1:9222 --token "$LOCALITAS_API_TOKEN"
 # → WARNING: python-matter-server not installed — running in stub mode
 ```
 
@@ -166,7 +171,7 @@ Tests run in stub mode — no Matter hardware or SDK required.
 
 ## Release
 
-Every push to `main` runs the tests and publishes a GitHub release (`v0.1.<commits>.<timestamp>`) carrying `localitas-matter.tar.gz`: the committed tree under `localitas-matter/`, built by `make build-release`. The `localitas-matter` formula in [localitas-homebrew-tap](https://github.com/localitas/localitas-homebrew-tap) installs that tree into `libexec` and pip-installs `requirements.txt`.
+Every push to `main` runs the tests and publishes a GitHub release (`v0.1.<commits>.<timestamp>`) carrying `localitas-matter.tar.gz`: the committed tree under `localitas-matter/`, built by `make build-release`. The `localitas-matter` formula in [localitas-homebrew-tap](https://github.com/localitas/localitas-homebrew-tap) installs that tree into `libexec`; the tap is being retired, since Localitas releases now carry the sidecar (see Development).
 
 After a release, point the formula at it and commit the tap:
 
